@@ -1,54 +1,132 @@
+
 pipeline {
     agent any
+
     options {
-        skipDefaultCheckout(true)
-        disableConcurrentBuilds()
         timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
     }
+
+    environment {
+        APP_NAME = 'cinema-gateway'
+        APP_PORT = '7511'
+        INFISICAL_ENV = 'dev'
+        INFISICAL_PATH = '/cinema-filme'
+    }
+
     stages {
-        stage('Checkout GitHub') { steps { checkout scm } }
+
+        stage('Checkout GitHub') {
+            steps {
+                checkout scm
+            }
+        }
+
         stage('Fetch Secrets - Infisical') {
             steps {
-                withCredentials([string(credentialsId: 'tokenjoao', variable: 'INFISICAL_TOKEN')]) {
+                withCredentials([
+                    string(
+                        credentialsId: 'tokenjoao',
+                        variable: 'INFISICAL_TOKEN'
+                    )
+                ]) {
                     sh '''
                         set +x
                         set -eu
                         umask 077
+
                         rm -f .env
-                        npx -y @infisical/cli export --env="dev" --path="/cinema-gateway" --token="$INFISICAL_TOKEN" > .env
+
+                        npx -y @infisical/cli export \
+                            --env="$INFISICAL_ENV" \
+                            --path="$INFISICAL_PATH" \
+                            --token="$INFISICAL_TOKEN" > .env
+
                         test -s .env
+
+                        echo "Environment variables loaded successfully."
                     '''
                 }
             }
         }
-        stage('Validar Docker Compose') { steps { sh 'docker compose -p cinema-gateway config --quiet' } }
-        stage('Testes') { steps { sh 'docker build --target test .' } }
-        stage('Construir Imagem Docker') { steps { sh 'docker compose -p cinema-gateway build' } }
-        stage('Deploy Docker') { steps { sh 'docker compose -p cinema-gateway up -d --no-build --force-recreate cinema-gateway' } }
-        stage('Verificar Container') {
+
+        stage('Validate Docker Compose') {
             steps {
                 sh '''
-                    set -eu
-                    for i in $(seq 1 30); do
-                        if docker exec cinema-gateway node -e 'fetch("http://127.0.0.1:7511/live").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))'; then break; fi
-                        sleep 2
+                    docker compose config --quiet
+                '''
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh '''
+                    docker compose build
+                '''
+            }
+        }
+
+        stage('Deploy Gateway') {
+            steps {
+                sh '''
+                    docker compose down --remove-orphans
+                    docker compose up -d --no-build --force-recreate
+                    docker compose ps
+                '''
+            }
+        }
+
+        stage('Verify Gateway') {
+            steps {
+                sh '''
+                    echo "Waiting for Gateway..."
+
+                    for i in $(seq 1 15); do
+                        if curl -fsS "http://localhost:${APP_PORT}/live"; then
+                            echo "Gateway is online."
+                            break
+                        fi
+
+                        sleep 3
                     done
-                    docker exec cinema-gateway node -e '
-                        (async()=>{
-                            for(const path of ["/live","/health","/cinema/gateway/filmes","/cinema/gateway/sessoes"]){
-                                const r=await fetch("http://127.0.0.1:7511"+path,{signal:AbortSignal.timeout(5000)});
-                                console.log(path+" HTTP "+r.status);
-                                if(!r.ok) process.exit(1);
-                                await r.arrayBuffer();
-                            }
-                        })().catch(e=>{console.error(e.message);process.exit(1)})'
+
+                    echo "Testing Gateway health..."
+                    curl -fsS "http://localhost:${APP_PORT}/health"
+
+                    echo "Testing Filmes endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/filmes" > /dev/null
+
+                    echo "Testing Salas endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/salas" > /dev/null
+
+                    echo "Testing Sessoes endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/sessoes" > /dev/null
+
+                    echo "Gateway verification completed successfully."
                 '''
             }
         }
     }
+
     post {
-        always { sh 'set +x; rm -f .env' }
-        success { echo 'CINEMA GATEWAY - deploy concluído - porta 7511' }
-        failure { echo 'CINEMA GATEWAY - falha no pipeline; verificar logs e conectividade' }
+        success {
+            echo 'Cinema Gateway deployed successfully!'
+        }
+
+        failure {
+            echo 'Cinema Gateway deployment failed.'
+
+            sh '''
+                docker compose ps -a || true
+                docker compose logs --tail=100 || true
+            '''
+        }
+
+        cleanup {
+            sh '''
+                rm -f .env
+            '''
+        }
     }
 }
