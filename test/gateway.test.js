@@ -8,7 +8,7 @@ let backend, url, app;
 let health = 200;
 before(async () => {
   backend = createServer(async (req, res) => {
-    if (req.url === '/health') { res.writeHead(health); return res.end(); }
+    if (req.url === '/health' || req.url === '/backcinema/health') { res.writeHead(health); return res.end(); }
     if (req.url === '/filmes/lento') return;
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -33,3 +33,4 @@ test('remove cabeçalhos internos e encaminha ID',async()=>{const r=await reques
 test('rota desconhecida',async()=>{await request(app).get('/filmesXYZ').expect(404);});
 test('backend indisponível',async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));const a=criarApp(carregarConfig({FILMES_URL:`http://127.0.0.1:${port}`,LOG:'false'}));await request(a).get('/filmes').expect(502);});
 test('timeout',async()=>{await request(app).get('/filmes/lento').expect(504);});
+test('encaminha caminho /backcinema ao backend', async()=>{const a=criarApp(carregarConfig({FILMES_URL:`${url}/backcinema`,LOG:'false',TIMEOUT_MS:'200'}));const r=await request(a).get('/filmes').expect(200);assert.equal(r.body.url,'/backcinema/filmes');});

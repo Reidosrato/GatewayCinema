@@ -8,6 +8,12 @@ Frontend Next.js (7510 → 3001) → Gateway (7511 → 7511) → Backend NestJS 
 
 A porta 7511 e o encaminhamento público `/cinema/gateway` precisam ser confirmados com o SENAC. O gateway aceita caminhos com ou sem esse prefixo. Não há integração com Alimentação ainda.
 
+| GATEWAY_PREFIXO | Prefixo público, padrão /cinema/gateway |
+
+Abra `http://localhost:7511/live`, `/health`, `/filmes`, `/salas`, `/sessoes` e `/cinema/gateway/filmes` na mesma origem. Os testes automatizados usam backend HTTP simulado, sem banco de dados.
+
+Confirme com o SENAC o reverse proxy de `http://academico3.rj.senac.br/cinema/gateway` para a porta 7511. O frontend já utiliza essa URL. Não é necessário alterar seu código para a integração inicial.
+
 | Caminho | Destino |
 |---|---|
 | `/filmes`, `/filmes/:id` | Cinema Filmes |
@@ -32,7 +38,7 @@ Copie `.env.example` para `.env` (PowerShell: `Copy-Item .env.example .env`).
 |---|---|
 | PORT | Porta do processo (Compose fixa 7511) |
 | GATEWAY_PREFIXO | Prefixo público, padrão /cinema/gateway |
-| FILMES_URL | Origem HTTP do backend, obrigatória para iniciar |
+| FILMES_URL | URL HTTP do backend, incluindo caminho opcional como `/backcinema` |
 | CORS_ORIGENS | Origens separadas por vírgula |
 | TIMEOUT_MS | Timeout do backend, padrão 3000 ms |
 | TRUST_PROXY | Padrão false; cabeçalhos encaminhados externos são descartados |
@@ -73,3 +79,5 @@ Confirme com o SENAC o reverse proxy de `http://academico3.rj.senac.br/cinema/ga
 ## Adicionar microsserviço
 
 Registre a origem em `src/config.js`, os prefixos em `src/rotas.js`, a variável no Compose e no Infisical, e adicione testes. A saúde considera todos os serviços configurados como obrigatórios.
+
+**Observação:** Use `FILMES_URL=http://host.docker.internal:7512/backcinema` no .env quando o backend estiver em `/backcinema`.

@@ -15,6 +15,13 @@ export function criarProxy(config) {
     logger: silencioso,
     on: {
       proxyReq: (proxyReq, req) => {
+        const destino = config.servicos.filmes;
+        if (destino) {
+          const caminhoBase = new URL(destino).pathname.replace(/\/+$/, '');
+          if (caminhoBase) {
+            proxyReq.path = `${caminhoBase}${req.url.startsWith('/') ? req.url : `/${req.url}`}`;
+          }
+        }
         proxyReq.setHeader('x-request-id', req.id);
 
       },

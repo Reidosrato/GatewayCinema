@@ -5,7 +5,7 @@ export async function verificarServico(url, timeoutMs = 3000) {
   const controle = new AbortController();
   const espera = setTimeout(() => controle.abort(), timeoutMs);
   try {
-    const resposta = await fetch(new URL('/health', url), { signal: controle.signal, redirect: 'manual' });
+    const resposta = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: controle.signal, redirect: 'manual' });
     // Somente HTTP 200 indica saúde.
     return resposta.status === 200
       ? { status: 'ok', http: resposta.status }

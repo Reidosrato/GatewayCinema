@@ -7,8 +7,8 @@ export function carregarConfig(env = process.env) {
   let filmes = env.FILMES_URL?.trim() || undefined;
   if (filmes) {
     const url = new URL(filmes);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('FILMES_URL deve ser uma origem HTTP(S)');
-    filmes = url.origin;
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('FILMES_URL deve ser uma origem HTTP(S), opcionalmente com caminho');
+    filmes = url.origin + (url.pathname === '/' ? '' : url.pathname.replace(/\/+$/, ''));
   }
   const prefixo = (env.GATEWAY_PREFIXO ?? '/cinema/gateway').trim().replace(/^\/+|\/+$/g, '');
   return { porta, timeoutMs, prefixo: prefixo ? '/' + prefixo : '', servicos: { filmes },
