@@ -12,6 +12,7 @@ services:
       GATEWAY_PREFIXO: ${GATEWAY_PREFIXO:-/cinema/gateway}
       FILMES_URL: ${FILMES_URL:?Defina FILMES_URL no .env}
       INGRESSO_URL: ${INGRESSO_URL:-}
+      ALIMENTACAO_URL: ${ALIMENTACAO_URL:-}
       CORS_ORIGENS: ${CORS_ORIGENS:-http://localhost:3001,http://localhost:7510}
       TIMEOUT_MS: ${TIMEOUT_MS:-3000}
       TRUST_PROXY: ${TRUST_PROXY:-false}

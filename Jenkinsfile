@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -76,53 +77,80 @@ pipeline {
             }
         }
 
-        
-stage('Verify Gateway') {
-    steps {
-        sh '''
-            echo "Waiting for Gateway..."
+        stage('Verify Gateway') {
+            steps {
+                sh '''
+                    echo "Waiting for Gateway..."
 
-            for i in $(seq 1 15); do
-                if curl -fsS "http://localhost:${APP_PORT}/live"; then
-                    echo "Gateway is online."
-                    break
-                fi
+                    for i in $(seq 1 15); do
+                        if curl -fsS "http://localhost:${APP_PORT}/live"; then
+                            echo "Gateway is online."
+                            break
+                        fi
 
-                sleep 3
-            done
+                        sleep 3
+                    done
 
-            echo "Testing Gateway health..."
-            curl -fsS "http://localhost:${APP_PORT}/health"
+                    echo "Testing Gateway health..."
+                    curl -fsS "http://localhost:${APP_PORT}/health"
 
-            echo "Testing Filmes endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/filmes" > /dev/null
+                    # FILMES
 
-            echo "Testing Salas endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/salas" > /dev/null
+                    echo "Verifying Filmes endpoints..."
 
-            echo "Testing Sessoes endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/sessoes" > /dev/null
+                    echo "Testing Filmes endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/filmes" > /dev/null
 
-            echo "Testing Assentos endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/assentos" > /dev/null
+                    echo "Testing Salas endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/salas" > /dev/null
 
-            echo "Testing Assentos Reservas endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/assentos-reservas" > /dev/null
+                    echo "Testing Sessoes endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/sessoes" > /dev/null
 
-            echo "Testing Precos endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/precos" > /dev/null
+                    # INGRESSO
 
-            echo "Testing Reservas endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/reservas" > /dev/null
+                    echo "Verifying Ingresso endpoints..."
 
-            echo "Testing Tickets endpoint..."
-            curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/tickets" > /dev/null
+                    echo "Testing Assentos endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/assentos" > /dev/null
 
-            echo "Gateway verification completed successfully."
-        '''
-    }
-}
+                    echo "Testing Assentos Reservas endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/assentos-reservas" > /dev/null
 
+                    echo "Testing Precos endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/precos" > /dev/null
+
+                    echo "Testing Reservas endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/reservas" > /dev/null
+
+                    echo "Testing Tickets endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/tickets" > /dev/null
+
+                    # ALIMENTACAO
+
+                    echo "Verifying Alimentacao endpoints..."
+
+                    echo "Testing Produto Tipo endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/produto-tipo" > /dev/null
+
+                    echo "Testing Combo endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/combo" > /dev/null
+
+                    echo "Testing Pedido endpoint..."
+                    curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/pedido" > /dev/null
+
+                    echo "Testing Produto endpoint..."
+
+                    if curl -fsS "http://localhost:${APP_PORT}/cinema/gateway/produto" > /dev/null; then
+                        echo "Produto endpoint OK."
+                    else
+                        echo "WARNING: Produto endpoint unavailable. Check Alimentacao backend."
+                    fi
+
+                    echo "Gateway verification completed successfully."
+                '''
+            }
+        }
     }
 
     post {

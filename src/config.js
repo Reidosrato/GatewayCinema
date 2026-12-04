@@ -34,6 +34,7 @@ export function carregarConfig(env = process.env) {
 
   const filmes = validarUrl(env.FILMES_URL, 'FILMES_URL');
   const ingresso = validarUrl(env.INGRESSO_URL, 'INGRESSO_URL');
+  const alimentacao = validarUrl(env.ALIMENTACAO_URL, 'ALIMENTACAO_URL');
 
   const prefixo = (env.GATEWAY_PREFIXO ?? '/cinema/gateway')
     .trim()
@@ -44,9 +45,10 @@ export function carregarConfig(env = process.env) {
     timeoutMs,
     prefixo: prefixo ? '/' + prefixo : '',
     servicos: {
-      filmes,
-      ...(ingresso ? { ingresso } : {})
-    },
+  filmes,
+  ...(ingresso ? { ingresso } : {}),
+  ...(alimentacao ? { alimentacao } : {})
+},
     corsOrigens: (
       env.CORS_ORIGENS ??
       'http://localhost:3001,http://localhost:7510'

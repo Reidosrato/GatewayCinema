@@ -82,3 +82,66 @@ test('Ingresso preserva query strings', async () => {
   assert.equal(r.body.url, '/assentos?sala_id=1');
 });
 
+test('Alimentacao encaminha rotas corretamente', async () => {
+  const a = criarApp(carregarConfig({
+    FILMES_URL: `${url}/backcinema`,
+    INGRESSO_URL: url,
+    ALIMENTACAO_URL: `${url}/alimentacao`,
+    LOG: 'false'
+  }));
+
+  for (const path of [
+    '/produto',
+    '/produto-tipo',
+    '/combo',
+    '/pedido'
+  ]) {
+    const r = await request(a)
+      .get(`/cinema/gateway${path}`)
+      .expect(200);
+
+    assert.equal(r.body.url, `/alimentacao${path}`);
+  }
+});
+
+test('Alimentacao nao interfere em Filmes e Ingresso', async () => {
+  const a = criarApp(carregarConfig({
+    FILMES_URL: `${url}/backcinema`,
+    INGRESSO_URL: url,
+    ALIMENTACAO_URL: `${url}/alimentacao`,
+    LOG: 'false'
+  }));
+
+  const filmes = await request(a)
+    .get('/cinema/gateway/filmes')
+    .expect(200);
+
+  assert.equal(filmes.body.url, '/backcinema/filmes');
+
+  const ingresso = await request(a)
+    .get('/cinema/gateway/tickets')
+    .expect(200);
+
+  assert.equal(ingresso.body.url, '/tickets');
+});
+
+test('Alimentacao nao configurada preserva Filmes', async () => {
+  await request(app).get('/produto').expect(503);
+  await request(app).get('/filmes').expect(200);
+});
+
+test('Alimentacao preserva query strings', async () => {
+  const a = criarApp(carregarConfig({
+    FILMES_URL: url,
+    ALIMENTACAO_URL: `${url}/alimentacao`,
+    LOG: 'false'
+  }));
+
+  const r = await request(a)
+    .get('/cinema/gateway/produto?status=1')
+    .expect(200);
+
+  assert.equal(r.body.url, '/alimentacao/produto?status=1');
+});
+
+

@@ -19,6 +19,15 @@ export const ROTAS = [
       '/reservas',
       '/tickets'
     ]
+  },
+  {
+    servico: 'alimentacao',
+    prefixos: [
+      '/produto',
+      '/produto-tipo',
+      '/combo',
+      '/pedido'
+    ]
   }
 ];
 
