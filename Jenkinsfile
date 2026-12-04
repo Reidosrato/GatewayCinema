@@ -29,7 +29,7 @@ pipeline {
                         credentialsId: 'tokenjoao',
                         variable: 'INFISICAL_TOKEN'
                     )
-                ]) {INGRESSO_URL: ${INGRESSO_URL:-}
+                ]) {
                     sh '''
                         set +x
                         set -eu
