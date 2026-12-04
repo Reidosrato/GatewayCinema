@@ -34,3 +34,51 @@ test('rota desconhecida',async()=>{await request(app).get('/filmesXYZ').expect(4
 test('backend indisponível',async()=>{const s=createServer();await new Promise(r=>s.listen(0,'127.0.0.1',r));const port=s.address().port;await new Promise(r=>s.close(r));const a=criarApp(carregarConfig({FILMES_URL:`http://127.0.0.1:${port}`,LOG:'false'}));await request(a).get('/filmes').expect(502);});
 test('timeout',async()=>{await request(app).get('/filmes/lento').expect(504);});
 test('encaminha caminho /backcinema ao backend', async()=>{const a=criarApp(carregarConfig({FILMES_URL:`${url}/backcinema`,LOG:'false',TIMEOUT_MS:'200'}));const r=await request(a).get('/filmes').expect(200);assert.equal(r.body.url,'/backcinema/filmes');});
+
+test('Ingresso encaminha rotas corretamente', async () => {
+  const a = criarApp(carregarConfig({
+    FILMES_URL: `${url}/backcinema`,
+    INGRESSO_URL: url,
+    LOG: 'false'
+  }));
+
+  for (const path of [
+    '/assentos',
+    '/assentos-reservas',
+    '/precos',
+    '/reservas',
+    '/tickets'
+  ]) {
+    const r = await request(a)
+      .get(`/cinema/gateway${path}`)
+      .expect(200);
+
+    assert.equal(r.body.url, path);
+  }
+
+  const filmes = await request(a)
+    .get('/cinema/gateway/filmes')
+    .expect(200);
+
+  assert.equal(filmes.body.url, '/backcinema/filmes');
+});
+
+test('Ingresso nao configurado preserva Filmes', async () => {
+  await request(app).get('/assentos').expect(503);
+  await request(app).get('/filmes').expect(200);
+});
+
+test('Ingresso preserva query strings', async () => {
+  const a = criarApp(carregarConfig({
+    FILMES_URL: url,
+    INGRESSO_URL: url,
+    LOG: 'false'
+  }));
+
+  const r = await request(a)
+    .get('/cinema/gateway/assentos?sala_id=1')
+    .expect(200);
+
+  assert.equal(r.body.url, '/assentos?sala_id=1');
+});
+
