@@ -36,6 +36,8 @@ export function carregarConfig(env = process.env) {
   const ingresso = validarUrl(env.INGRESSO_URL, 'INGRESSO_URL');
   const alimentacao = validarUrl(env.ALIMENTACAO_URL, 'ALIMENTACAO_URL');
 
+  const pagamento = validarUrl(env.PAGAMENTO_URL, 'PAGAMENTO_URL');
+
   const prefixo = (env.GATEWAY_PREFIXO ?? '/cinema/gateway')
     .trim()
     .replace(/^\/+|\/+$/g, '');
@@ -47,7 +49,8 @@ export function carregarConfig(env = process.env) {
     servicos: {
   filmes,
   ...(ingresso ? { ingresso } : {}),
-  ...(alimentacao ? { alimentacao } : {})
+  ...(alimentacao ? { alimentacao } : {}),
+  ...(pagamento ? { pagamento } : {})
 },
     corsOrigens: (
       env.CORS_ORIGENS ??

@@ -26,7 +26,12 @@ export const ROTAS = [
       '/produto',
       '/produto-tipo',
       '/combo',
-      '/pedido'
+      '/pedido']
+  },
+  {
+    servico: 'pagamento',
+    prefixos: [
+      '/pagamento'
     ]
   }
 ];
