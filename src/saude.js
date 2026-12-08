@@ -6,7 +6,6 @@ export async function verificarServico(url, timeoutMs = 3000) {
   const espera = setTimeout(() => controle.abort(), timeoutMs);
   try {
     const resposta = await fetch(`${url.replace(/\/+$/, '')}/health`, { signal: controle.signal, redirect: 'manual' });
-    // Somente HTTP 200 indica saúde.
     return resposta.status === 200
       ? { status: 'ok', http: resposta.status }
       : { status: 'erro', http: resposta.status };
@@ -17,7 +16,6 @@ export async function verificarServico(url, timeoutMs = 3000) {
   }
 }
 
-// GET /health: estado do gateway e de cada microsserviço
 export function saude(config, verificar = verificarServico) {
   return async (_req, res) => {
     const nomes = Object.keys(config.servicos);
@@ -25,8 +23,22 @@ export function saude(config, verificar = verificarServico) {
       nomes.map(async (nome) => [nome, await verificar(config.servicos[nome], config.timeoutMs)]),
     );
     const servicos = Object.fromEntries(resultados);
-    const ok = Object.values(servicos).every((s) => s.status === 'ok');
-    res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'degradado', gateway: 'ok', servicos });
+    
+    const configuredServices = Object.keys(servicos).length;
+    const availableServices = Object.values(servicos).filter((s) => s.status === 'ok').length;
+    
+    const hasConfiguredServices = configuredServices > 0;
+    const allConfiguredServicesAvailable = Object.values(servicos).every((s) => s.status === 'ok' || s.status === 'nao-configurado');
+    
+    const gatewayHealth = 'ok';
+    const overallStatus = hasConfiguredServices ? (allConfiguredServicesAvailable ? 'ok' : 'degradado') : 'ok';
+    
+    res.status(200).json({ 
+      status: overallStatus, 
+      gateway: gatewayHealth, 
+      servicos,
+      observacao: overallStatus === 'degradado' ? 'Alguns microsserviços estão indisponíveis, mas o gateway está funcionando' : 'Gateway operacional'
+    });
   };
 }
 
